@@ -1,0 +1,15 @@
+# Environment variables (CRITICAL: never commit secrets)
+.env
+.env.local
+.env.*.local
+
+# Dependencies & runtime uploads
+node_modules/
+uploads/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS Files
+.DS_Store
+Thumbs.db
