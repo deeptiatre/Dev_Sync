@@ -5,6 +5,7 @@ const tokenBlacklist = require('../utils/tokenBlacklist');
 const { setupCollaboration } = require('./collaboration');
 const { setupChat } = require('./chat');
 const { startNotificationPipeline } = require('../kafka/consumer');
+const { createCorsOriginValidator } = require('../utils/corsOrigins');
 
 // Parse HTTP Cookie header cleanly without extra dependencies
 const parseCookies = (cookieHeader = '') => {
@@ -28,23 +29,9 @@ const parseCookies = (cookieHeader = '') => {
 };
 
 const initializeSocket = (httpServer) => {
-    const allowedOrigins = [
-        'http://localhost:5173',
-        'http://127.0.0.1:5173',
-        'http://localhost:3000',
-        'http://127.0.0.1:3000'
-    ];
-
     const io = new Server(httpServer, {
         cors: {
-            origin: function (origin, callback) {
-                if (!origin) return callback(null, true);
-                if (allowedOrigins.indexOf(origin) !== -1) {
-                    callback(null, true);
-                } else {
-                    callback(new Error(`Socket CORS policy violation: Origin '${origin}' is not allowed`));
-                }
-            },
+            origin: createCorsOriginValidator('Socket CORS policy violation'),
             methods: ['GET', 'POST'],
             credentials: true
         },
@@ -52,17 +39,19 @@ const initializeSocket = (httpServer) => {
         pingInterval: 10000
     });
 
-    // Authenticate every WebSocket connection using HTTP-only JWT cookie
+    // Authenticate every WebSocket connection via handshake auth.token (primary) or cookie fallback
     io.use(async (socket, next) => {
         try {
-            const cookies = parseCookies(socket.handshake.headers?.cookie);
-            let token = cookies.token;
-
-            if (!token && socket.handshake.auth?.token) {
-                token = socket.handshake.auth.token;
-            }
+            let token = typeof socket.handshake.auth?.token === 'string'
+                ? socket.handshake.auth.token.trim()
+                : '';
 
             if (!token) {
+                const cookies = parseCookies(socket.handshake.headers?.cookie);
+                token = typeof cookies.token === 'string' ? cookies.token.trim() : '';
+            }
+
+            if (!token || token.length > 2048) {
                 return next(new Error('Authentication required'));
             }
 

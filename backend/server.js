@@ -13,6 +13,7 @@ const todoRouter = require('./src/routes/todo.routes.js');
 const notificationRouter = require('./src/routes/notification.routes.js');
 const inviteRouter = require('./src/routes/invite.routes.js');
 const { initializeSocket } = require('./src/sockets');
+const { createCorsOriginValidator } = require('./src/utils/corsOrigins');
 
 // Security Check: Enforce minimum entropy for JWT_SECRET
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
@@ -20,28 +21,12 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
 }
 
 const app = express();
+app.set('trust proxy', 1);
 
-// Whitelist of allowed origins (Strict CORS Policy)
-const allowedOrigins = [
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
-    'http://localhost:3000',
-    'http://127.0.0.1:3000'
-];
-
+// Whitelist of allowed origins including FRONTEND_URL (Strict CORS Policy)
 app.use(cors({
-    origin: function (origin, callback) {
-        // Allow requests with no origin (e.g. mobile apps or server-to-server)
-        if (!origin) return callback(null, true);
-
-        if (allowedOrigins.indexOf(origin) !== -1) {
-            callback(null, true);
-        } else {
-            // Strictly reject unapproved origins to block cross-origin cookie / data theft
-            callback(new Error(`CORS policy violation: Origin '${origin}' is not allowed`));
-        }
-    },
-    credentials: true, // Allow cookies only for whitelisted origins
+    origin: createCorsOriginValidator('CORS policy violation'),
+    credentials: true, // Allow first-party / local cookies for whitelisted origins
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
 }));

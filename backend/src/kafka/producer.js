@@ -9,7 +9,7 @@ let kafkaProducer = null;
 let kafkaEnabled = false;
 
 const getKafkaConfig = () => {
-    if (!process.env.KAFKA_BROKERS) return null;
+    if (process.env.ENABLE_KAFKA === 'false' || !process.env.KAFKA_BROKERS) return null;
     const brokers = process.env.KAFKA_BROKERS.split(',').map((b) => b.trim()).filter(Boolean);
     if (brokers.length === 0) return null;
     return {

@@ -248,4 +248,23 @@ const getme = async (req, res) => {
     }
 };
 
-module.exports = { register, login, logout, getme };
+const getSocketToken = async (req, res) => {
+    try {
+        if (!req.token) {
+            return res.status(401).json({ success: false, message: "Not authenticated" });
+        }
+
+        return res.status(200).json({
+            success: true,
+            token: req.token
+        });
+    } catch (error) {
+        console.error("Error in getSocketToken controller:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error retrieving socket token"
+        });
+    }
+};
+
+module.exports = { register, login, logout, getme, getSocketToken };

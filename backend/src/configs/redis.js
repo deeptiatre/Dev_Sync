@@ -11,7 +11,9 @@ let redisClient = null;
 let redisReady = false;
 
 const initRedis = () => {
-    if (redisClient || !process.env.REDIS_URL) return redisClient;
+    if (process.env.ENABLE_REDIS === 'false' || redisClient || !process.env.REDIS_URL) {
+        return redisClient;
+    }
 
     try {
         redisClient = new Redis(process.env.REDIS_URL, {
