@@ -118,7 +118,9 @@ const createLane = async (req, res) => {
     try {
         const projectId = req.params.id;
         const userId = req.user._id || req.user.id;
-        const { name, sourceLaneKey = 'main', startEmpty = false } = req.body;
+        const { name, sourceLaneKey = 'main', startEmpty = false } = req.body || {};
+        const safeSourceKey = typeof sourceLaneKey === 'string' && sourceLaneKey.trim() ? sourceLaneKey.trim() : 'main';
+        const shouldStartEmpty = Boolean(startEmpty);
 
         const validationErr = validateLaneName(name);
         if (validationErr) {
@@ -160,8 +162,8 @@ const createLane = async (req, res) => {
         const laneKey = laneObjectId.toString();
 
         // Clone source lane files into the new isolated lane unless startEmpty is requested
-        if (!startEmpty) {
-            const sourceLane = findProjectLane(project, sourceLaneKey);
+        if (!shouldStartEmpty) {
+            const sourceLane = findProjectLane(project, safeSourceKey);
             if (!sourceLane) {
                 return res.status(404).json({ success: false, message: 'Source lane not found' });
             }

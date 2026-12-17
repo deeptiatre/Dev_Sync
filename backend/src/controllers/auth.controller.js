@@ -33,7 +33,7 @@ const generateTokenAndSetCookie = (res, userId) => {
 
 const register = async (req, res) => {
     try {
-        let { name, email, password } = req.body;
+        let { name, email, password } = req.body || {};
 
         // 1. Basic presence checks
         if (!name || typeof name !== 'string' || !name.trim()) {
@@ -119,7 +119,7 @@ const register = async (req, res) => {
 
 const login = async (req, res) => {
     try {
-        let { email, password } = req.body;
+        let { email, password } = req.body || {};
 
         // 1. Presence check
         if (!email || typeof email !== 'string' || !email.trim()) {

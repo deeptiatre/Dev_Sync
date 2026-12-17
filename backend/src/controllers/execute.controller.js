@@ -146,7 +146,8 @@ const runProcess = (cmd, args, stdinInput = null, timeoutMs = 10000) => {
 
 const executeCode = async (req, res) => {
     try {
-        const { language, code, stdin = "" } = req.body;
+        const { language, code, stdin = "" } = req.body || {};
+        const safeStdin = typeof stdin === 'string' && Buffer.byteLength(stdin, 'utf8') <= MAX_CODE_LENGTH ? stdin : '';
 
         if (!code || typeof code !== 'string') {
             return res.status(400).json({
@@ -196,7 +197,7 @@ const executeCode = async (req, res) => {
             fs.writeFileSync(javaFile, code, 'utf8');
 
             try {
-                const result = await runProcess(javaBin, [javaFile], stdin || null, 10000);
+                const result = await runProcess(javaBin, [javaFile], safeStdin || null, 10000);
                 const finalOutput = result.stderr
                     ? (result.stdout ? `${result.stdout}\n${result.stderr}` : result.stderr)
                     : result.stdout;

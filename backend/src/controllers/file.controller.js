@@ -34,10 +34,7 @@ const validateFileName = (name) => {
     if (!VALID_FILENAME_REGEX.test(trimmed)) {
         return "File name contains invalid characters. Only letters, numbers, underscores, hyphens, and dots are allowed";
     }
-    if (trimmed === '.' || trimmed === '..') {
-        return "Invalid file name";
-    }
-    if (trimmed.startsWith('.') && trimmed.split('.').length === 2 && trimmed.length === 1) {
+    if (/^\.+$/.test(trimmed) || trimmed.endsWith('.')) {
         return "Invalid file name";
     }
     if (WINDOWS_RESERVED_NAMES.test(trimmed)) {
@@ -110,7 +107,7 @@ const createFile = async (req, res) => {
     try {
         const projectId = req.params.id;
         const userId = req.user._id || req.user.id;
-        let { name, content, path: filePath, lane: rawLane } = req.body;
+        let { name, content, lane: rawLane } = req.body || {};
         const requestedLane = typeof rawLane === 'string' && rawLane.trim() ? rawLane.trim() : 'main';
 
         const validationErr = validateFileName(name);
@@ -140,7 +137,7 @@ const createFile = async (req, res) => {
 
         await File.ensureLaneIndexes();
 
-        const normalizedPath = filePath ? `/${filePath.trim().replace(/^[\/\\]+/, '')}` : `/${name}`;
+        const normalizedPath = `/${name}`;
 
         // Check if file already exists within this lane
         const existing = await File.findOne({
@@ -237,7 +234,7 @@ const updateFileContent = async (req, res) => {
     try {
         const fileId = req.params.id;
         const userId = req.user._id || req.user.id;
-        const { content } = req.body;
+        const { content } = req.body || {};
 
         if (!fileId || !mongoose.Types.ObjectId.isValid(fileId)) {
             return res.status(400).json({ success: false, message: "Invalid file ID" });
@@ -286,7 +283,7 @@ const renameFile = async (req, res) => {
     try {
         const fileId = req.params.id;
         const userId = req.user._id || req.user.id;
-        let { newName } = req.body;
+        let { newName } = req.body || {};
 
         if (!fileId || !mongoose.Types.ObjectId.isValid(fileId)) {
             return res.status(400).json({ success: false, message: "Invalid file ID" });
